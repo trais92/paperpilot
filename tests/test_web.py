@@ -46,6 +46,13 @@ def test_plan_page_writes_nothing_and_lists_mails(rules, make_mail):
     assert session.store.files == {} and session.result is None
 
 
+def test_empty_fields_show_no_example_value(rules, make_mail):
+    """Ein grauer Platzhalter „49.90 EUR“ sah in jedem leeren Feld wie ein erkannter Betrag aus."""
+    page = _session(rules, _mails(make_mail)).page()
+    assert "placeholder" not in page and "Betrag (z. B. 49.90 EUR)" in page
+    assert 'name="f-0-amount" value=""' in page
+
+
 def test_mail_content_is_escaped(rules, make_mail):
     mails = [make_mail("<script>alert(1)</script>", "x", sender='"><img src=x onerror=alert(1)>')]
     page = _session(rules, mails).page()

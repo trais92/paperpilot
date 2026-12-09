@@ -1,0 +1,42 @@
+name: Windows-Programm
+
+# Baut PaperPilot.exe (eine Datei, ohne Installation) und stellt sie als Download am Lauf bereit.
+# ADR 0013. Läuft bei Pull Requests, die das Programm betreffen, und auf Knopfdruck (Actions > Run workflow).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "src/**"
+      - "packaging/**"
+      - "pyproject.toml"
+      - ".github/workflows/windows-app.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Abhängigkeiten (Schlüsselbund und PDF-Text sind im Programm enthalten)
+        run: pip install ".[keyring,pdf]" "pyinstaller>=6.10,<7"
+      - name: PaperPilot.exe bauen
+        run: pyinstaller --noconfirm --onefile --console --name PaperPilot --collect-data paperpilot_ops packaging/launcher.py
+      - name: Rauchtest
+        shell: bash
+        run: |
+          ./dist/PaperPilot.exe --version
+          ./dist/PaperPilot.exe demo --out demo-test
+          ./dist/PaperPilot.exe login --status
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PaperPilot-Windows
+          path: dist/PaperPilot.exe
+          retention-days: 30

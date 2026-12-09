@@ -1,13 +1,15 @@
-"""Kommandozeile: paperpilot setup | demo | run | eval | init | login | logout"""
+"""Kommandozeile: paperpilot start | setup | demo | run | eval | init | login | logout"""
 
 from __future__ import annotations
 
 import argparse
 import getpass
+import imaplib
 import json
 import secrets
 import shutil
 import sys
+import tempfile
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime
@@ -28,7 +30,8 @@ from .ports import Classifier, CredentialStore, MailSource, MutableCredentialSto
 from .settings import apply_settings, load_settings, settings_path
 from .sources import ImapSource, JsonSource
 from .store import LocalStore
-from .web import ReviewSession, SetupSession, serve
+from .web import HomeSession, ReviewSession, SetupSession, serve
+from .web.home import StartError, Tile
 from .web.page import LocalPage
 
 
@@ -243,8 +246,8 @@ def _serve_page(page: LocalPage) -> None:
     serve(page, webbrowser.open)
 
 
-def cmd_setup(args: argparse.Namespace) -> int:
-    """Einrichtungsassistent im Browser (Roadmap 8). Danach auf Wunsch gleich der erste Lauf zur Freigabe."""
+def _setup_session(rules_path: str | None, token: str) -> SetupSession:
+    """Einrichtungsassistent mit Schlüsselbund, IMAP-Probe und Google-Anmeldung."""
     path = settings_path()
     vault: MutableCredentialStore | None = None
     vault_error = ""
@@ -252,17 +255,22 @@ def cmd_setup(args: argparse.Namespace) -> int:
         vault = _open_vault()
     except CredentialStoreError as exc:
         vault_error = str(exc)
-    session = SetupSession(
-        rules=load_rules(args.rules),
+    return SetupSession(
+        rules=load_rules(rules_path),
         settings=load_settings(path),
         settings_file=path,
         vault=vault,
-        token=secrets.token_urlsafe(32),
+        token=token,
         check_imap=lambda host, user, password: _verify_imap(ImapSource(host, user, password)),
         google_login=_google_login_flow,
         vault_error=vault_error,
     )
-    print("Einrichtung im Browser geöffnet (Abbrechen mit Strg+C). Einstellungen: " + str(path))
+
+
+def cmd_setup(args: argparse.Namespace) -> int:
+    """Einrichtungsassistent im Browser (Roadmap 8). Danach auf Wunsch gleich der erste Lauf zur Freigabe."""
+    session = _setup_session(args.rules, secrets.token_urlsafe(32))
+    print("Einrichtung im Browser geöffnet (Abbrechen mit Strg+C). Einstellungen: " + str(session.settings_file))
     try:
         _serve_page(session)
     except KeyboardInterrupt:
@@ -276,6 +284,118 @@ def cmd_setup(args: argparse.Namespace) -> int:
     run_args = build_parser().parse_args(["run", "--source", "imap", "--browser"])
     run_args.rules = args.rules
     return int(cmd_run(run_args))
+
+
+# -- Startseite (ADR 0013) -------------------------------------------------------------------------
+
+START_TILES = (
+    Tile(
+        "demo",
+        "Demo ansehen",
+        "Erfundene Beispielmails, offline nach Stichwörtern sortiert. Kategorien und Angaben "
+        "korrigieren, freigeben und das Ergebnis in einem neuen Demo-Ordner ansehen. Ohne Postfach, ohne Schlüssel. "
+        "Betrag, Datum und Nummer liest erst die KI aus, in der Demo bleiben diese Felder deshalb leer.",
+        "Demo starten",
+        primary=True,
+    ),
+    Tile(
+        "setup",
+        "Einrichten",
+        "Postfach (IMAP, nur lesend), kostenloser KI-Schlüssel, Kategorien und Ablageziel. "
+        "Passwörter und Schlüssel kommen in den Schlüsselbund des Betriebssystems.",
+        "Einrichtung öffnen",
+    ),
+    Tile(
+        "run",
+        "Postfach sortieren",
+        "Holt neue Mails seit dem letzten Lauf, die KI sortiert sie ein. Geschrieben wird erst nach deiner Freigabe.",
+        "Neue Mails holen",
+    ),
+)
+
+
+def _demo_page(rules_path: str | None, token: str) -> ReviewSession:
+    """Demo als Freigabeseite: Beispielmails, Stichwort-Regeln, Ablage in einem neuen Ordner pro Start."""
+    rules = load_rules(rules_path)
+    store = LocalStore(Path(tempfile.mkdtemp(prefix="paperpilot-demo-")))
+    mails = list(JsonSource(_data("demo_inbox.json")).fetch(None))
+    plan = run(mails, make_classifier("rules", rules), rules, store)
+    return ReviewSession(mails, plan, rules, store, token)
+
+
+def _run_page(rules_path: str | None, token: str) -> ReviewSession:
+    """Echter Lauf als Freigabeseite. Fragt nie im Terminal nach, fehlende Angaben werden zu `StartError`."""
+    rules = _load_rules(rules_path)
+    creds = default_credential_store()
+    try:
+        classifier = make_classifier("ai", rules, creds)
+    except MissingAIKeyError:
+        raise StartError("Noch kein KI-Schlüssel gespeichert. Unter „Einrichten“ nachholen.") from None
+    try:
+        store = make_store(rules, creds)
+    except MissingGoogleLoginError:
+        raise StartError("Google Drive ist gewählt, aber nicht verbunden. Unter „Einrichten“ nachholen.") from None
+    user, password = creds.get("imap_user"), creds.get("imap_password")
+    if not user or not password:
+        raise StartError("Postfach noch nicht eingerichtet. Unter „Einrichten“ nachholen.")
+    source = ImapSource(creds.get("imap_host") or DEFAULT_IMAP_HOST, user, password)
+    try:
+        mails = list(source.fetch(store.last_run()))
+    except (OSError, imaplib.IMAP4.error):
+        # Servertexte können Kontodaten enthalten und werden nicht gezeigt (docs/security.md)
+        raise StartError(
+            "Postfach nicht erreichbar. Internetverbindung und Zugang unter „Einrichten“ prüfen."
+        ) from None
+    if not mails:
+        raise StartError("Keine neuen Mails seit dem letzten Lauf.")
+    return ReviewSession(mails, run(mails, classifier, rules, store), rules, store, token)
+
+
+def _start_status() -> list[tuple[str, bool]]:
+    """Was schon eingerichtet ist, ohne Werte zu zeigen."""
+    creds = default_credential_store()
+    try:
+        mail = bool(creds.get("imap_user") and creds.get("imap_password"))
+        ai = bool(creds.get(credential_key("groq")))
+    except CredentialStoreError:
+        return [("Schlüsselbund nicht erreichbar", False)]
+    return [
+        ("Postfach eingerichtet" if mail else "Postfach fehlt", mail),
+        ("KI-Schlüssel (Groq) gespeichert" if ai else "KI-Schlüssel (Groq) fehlt", ai),
+    ]
+
+
+def _after_setup(page: LocalPage) -> str | None:
+    """„Fertig, ersten Lauf ansehen“ im Assistenten öffnet gleich den Lauf zur Freigabe."""
+    return "run" if isinstance(page, SetupSession) and page.review_requested else None
+
+
+def home_session(rules_path: str | None, token: str) -> HomeSession:
+    """Verdrahtet die Startseite mit Demo, Assistent und echtem Lauf."""
+    return HomeSession(
+        token=token,
+        tiles=START_TILES,
+        factories={
+            "demo": lambda t: _demo_page(rules_path, t),
+            "setup": lambda t: _setup_session(rules_path, t),
+            "run": lambda t: _run_page(rules_path, t),
+        },
+        status=_start_status,
+        follow_up=_after_setup,
+        version=__version__,
+    )
+
+
+def cmd_start(args: argparse.Namespace) -> int:
+    """Startseite im Browser: Einstieg ohne Terminal, auch für das Windows-Programm."""
+    session = home_session(args.rules, secrets.token_urlsafe(32))
+    print("PaperPilot läuft im Browser. Dieses Fenster offen lassen, Schließen beendet PaperPilot.")
+    try:
+        _serve_page(session)
+    except KeyboardInterrupt:
+        pass
+    print("PaperPilot beendet.")
+    return 0
 
 
 TESTSETS = {"standard": "eval_set.jsonl", "angaben": "testset.jsonl"}
@@ -313,6 +433,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="paperpilot", description="PaperPilot: Mails mit KI einsortieren und ablegen.")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = p.add_subparsers(dest="cmd", required=True)
+
+    sp = sub.add_parser("start", help="Startseite im Browser: Demo, Einrichtung, Postfach sortieren")
+    sp.add_argument("--rules")
+    sp.set_defaults(func=cmd_start)
 
     st = sub.add_parser("setup", help="Einrichtung im Browser: Postfach, KI, Kategorien, Ablageziel")
     st.add_argument("--rules")

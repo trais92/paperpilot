@@ -2,6 +2,13 @@
 
 ## Unveröffentlicht
 
+### Startseite und Windows-Programm (Roadmap 9, Teil 1)
+
+- `paperpilot start` öffnet eine Startseite im Browser mit Demo (ohne Postfach und Schlüssel), Einrichtung und „Postfach sortieren“; alles läuft unter einem Server und Token. ADR 0013.
+- `PaperPilot.exe` für Windows: GitHub Actions baut sie mit PyInstaller, testet sie kurz und stellt sie als Download bereit. Doppelklick öffnet die Startseite. Noch nicht signiert.
+- Korrektur: Leere Angabe-Felder in der Freigabe zeigten den grauen Platzhalter „49.90 EUR“, der wie ein erkannter Betrag aussah. Der Formathinweis steht jetzt in der Beschriftung, die Felder bleiben leer.
+- Korrektur: Die lokalen Seiten senden `Referrer-Policy: same-origin` statt `no-referrer`. Mit `no-referrer` schickten Browser bei Formularen `Origin: null`, und die Origin-Prüfung lehnte Freigabe und Einrichtung im echten Browser ab.
+
 ### Groq gegen die echte Schnittstelle gemessen
 
 - HTTP-Aufrufe senden den User-Agent `paperpilot/<version>`. Ohne ihn lehnte Groq (Cloudflare) jede Anfrage mit 403 ab, obwohl der Schlüssel gültig war.

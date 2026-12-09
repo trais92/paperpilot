@@ -151,7 +151,9 @@ Google Drive als Ablageziel ([ADR 0008](adr/0008-google-drive-adapter.md)), nur 
 Persönliche Einstellungen aus dem Assistenten: `config_dir()` (Ordner je System), `load_settings()`/`save_settings()` (atomar) und `apply_settings()`, das `[storage]` und die Auswahl der Kategorien über die Regeln legt. Die CLI ruft es in `run` und `eval` auf.
 
 ### `web/`
-Lokale Seiten: Bericht mit Freigabe ([ADR 0009](adr/0009-bericht-mit-freigabe-im-browser.md)) und Einrichtungsassistent ([ADR 0010](adr/0010-persoenliche-einstellungen.md)), nur Standardbibliothek, kein JavaScript.
+Lokale Seiten: Startseite ([ADR 0013](adr/0013-startseite-und-windows-programm.md)), Bericht mit Freigabe ([ADR 0009](adr/0009-bericht-mit-freigabe-im-browser.md)) und Einrichtungsassistent ([ADR 0010](adr/0010-persoenliche-einstellungen.md)), nur Standardbibliothek, kein JavaScript.
+
+- **`home.py`**: `HomeSession`, die Startseite. Öffnet über Fabriken (`PageFactory`, gebaut in `cli.home_session()`) Demo, Assistent oder Lauf als Unterseite unter demselben Server und Token und leitet deren Formulare weiter. Eine Fabrik, die noch nicht starten kann, wirft `StartError`; der Text erscheint auf der Startseite.
 
 - **`review.py`**: `ReviewSession` hält Mails und Plan eines Trockenlaufs, rendert die Seite (eine Auswahlliste pro Mail) und führt bei `approve()` mit `classify.FixedClassifier` aus, also mit genau den gezeigten und korrigierten Kategorien. Ohne HTTP testbar.
 - **`setup.py`**: `SetupSession`, der Einrichtungsassistent. Ein Formular pro Abschnitt; Zugangsdaten gehen in den Schlüsselbund, Kategorien und Ablageziel über `settings.py` in `settings.toml` ([ADR 0010](adr/0010-persoenliche-einstellungen.md)). Netz und Browser stecken in übergebenen Funktionen (`check_imap`, `google_login`).
@@ -175,7 +177,10 @@ Lokale Seiten: Bericht mit Freigabe ([ADR 0009](adr/0009-bericht-mit-freigabe-im
 Siehe [evaluation.md](evaluation.md).
 
 ### `cli.py`
-`argparse` mit den Unterbefehlen `setup`, `demo`, `run`, `eval`, `init`, `login`, `logout`. `run --browser` übergibt den Trockenlauf an `web.serve()`. Demo- und Testdaten liegen als Paketdaten in `paperpilot_ops/data/` und funktionieren deshalb auch nach `pip install`.
+`argparse` mit den Unterbefehlen `start`, `setup`, `demo`, `run`, `eval`, `init`, `login`, `logout`. `run --browser` übergibt den Trockenlauf an `web.serve()`. Demo- und Testdaten liegen als Paketdaten in `paperpilot_ops/data/` und funktionieren deshalb auch nach `pip install` und in der Exe.
+
+### `packaging/launcher.py`
+Einstieg der Exe, die `.github/workflows/windows-app.yml` mit PyInstaller baut: ohne Argumente `paperpilot start`, sonst wie `paperpilot`.
 
 ## Designentscheidungen
 

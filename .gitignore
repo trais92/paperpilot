@@ -12,3 +12,4 @@ rules.toml
 .env
 .coverage
 .mypy_cache/
+*.spec

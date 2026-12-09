@@ -27,7 +27,7 @@ Jeder Schritt ist ein eigener Pull Request mit Tests, Doku und, wo nötig, einem
 | 6 | Bericht mit Freigabe als lokale Seite im Browser | „Freigeben“ ersetzt `--apply`; Angaben lassen sich vorher korrigieren | erledigt (`run --browser`, [ADR 0009](adr/0009-bericht-mit-freigabe-im-browser.md)) |
 | 7 | Google Drive als Ablageziel mit direkter Anmeldung, Übersicht als Google-Tabelle ([ADR 0008](adr/0008-google-drive-adapter.md)) | Derselbe Lauf legt in Drive dieselbe Struktur an wie lokal; Vertragstest grün | erledigt, echter Test offen |
 | 8 | Einrichtungsassistent im Browser: Postfach, Kategorien, KI-Schlüssel, Ablageziel, Zeitplan | Neuer Rechner bis zum ersten Lauf ohne Terminal | Assistent erledigt (`paperpilot setup`, [ADR 0010](adr/0010-persoenliche-einstellungen.md)); Start per Doppelklick mit 9 |
-| 9 | Programm für Windows und macOS, Veröffentlichung auf PyPI (`paperpilot-ops`) | Download, Doppelklick, Assistent öffnet sich; Release per GitHub Action |
+| 9 | Programm für Windows und macOS, Veröffentlichung auf PyPI (`paperpilot-ops`) | Download, Doppelklick, Assistent öffnet sich; Release per GitHub Action | Windows begonnen: `PaperPilot.exe` mit Startseite als CI-Artefakt, unsigniert ([ADR 0013](adr/0013-startseite-und-windows-programm.md)); offen: Signatur, Release, macOS, PyPI, eigenes Fenster |
 
 ## Phase 3: Demo-Seite und Erweiterungen
 

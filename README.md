@@ -26,6 +26,10 @@ paperpilot demo
 
 Es werden keine Zugangsdaten und keine zusätzlichen Pakete gebraucht, nur Python 3.11 oder neuer.
 
+### Windows-Programm
+
+Ohne Python geht es mit `PaperPilot.exe`: Unter [Actions > Windows-Programm](https://github.com/trais92/paperpilot/actions/workflows/windows-app.yml) den neuesten Lauf öffnen und das Artefakt `PaperPilot-Windows` herunterladen. Per Doppelklick öffnet sich die Startseite im Browser mit drei Wegen: Demo (ohne Postfach und Schlüssel), Einrichten und Postfach sortieren. Das Programm ist noch nicht signiert; Windows warnt deshalb beim ersten Start („Weitere Informationen“ > „Trotzdem ausführen“). Mit installiertem Python öffnet `paperpilot start` dieselbe Seite.
+
 Für das eigene Postfach führt ein Assistent im Browser durch die Einrichtung (Postfach, KI-Schlüssel, Kategorien, Ablageziel) und zeigt danach den ersten Lauf zur Freigabe:
 
 ```bash
@@ -232,6 +236,7 @@ schtasks /create /tn "paperpilot-mail" /sc daily /st 09:00 /tr "paperpilot run -
 
 | Befehl | Zweck | Wichtige Optionen |
 |---|---|---|
+| `paperpilot start` | Startseite im Browser: Demo, Einrichtung, Postfach sortieren | `--rules` |
 | `paperpilot setup` | Einrichtung im Browser: Postfach, KI, Kategorien, Ablageziel | `--rules` |
 | `paperpilot demo` | Komplettlauf auf Beispieldaten | `--out DIR`, `--reset`, `--rules` |
 | `paperpilot run` | Postfach einsortieren (Standard: Trockenlauf) | `--source json\|imap`, `--input`, `--storage local\|drive`, `--target`, `--classifier ai\|rules`, `--since`, `--apply`, `--browser` |

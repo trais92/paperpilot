@@ -84,6 +84,17 @@ Entscheidung: [ADR 0009](adr/0009-bericht-mit-freigabe-im-browser.md). Die Seite
 | Genau das Gezeigte wird abgelegt | `FixedClassifier`, keine zweite KI-Anfrage; nur bekannte Kategorien; nur eine Freigabe | `test_correction_wins_and_is_marked`, `test_approve_only_once_and_cancel` |
 | Token nicht im Protokoll | Server protokolliert keine Adressen | `server.py` (`log_message`) |
 
+### Startseite
+
+Derselbe Server mit denselben Schutzmaßnahmen ([ADR 0013](adr/0013-startseite-und-windows-programm.md)); Demo, Assistent und Lauf öffnen sich als Unterseiten unter demselben Token.
+
+| Zusage | Umsetzung | Geprüft in |
+|---|---|---|
+| Formulare kommen auch aus echten Browsern an, fremde nicht | `Referrer-Policy: same-origin` (bei `no-referrer` senden Browser `Origin: null`), Origin-Prüfung | `test_referrer_policy_keeps_origin_header`, `test_home_over_http_with_browser_like_headers` |
+| Fehlende Einrichtung wird erklärt, nie im Terminal abgefragt | Fabriken werfen `StartError` mit festem Text | `test_run_page_explains_missing_setup` |
+| Postfach-Fehler ohne Kontodaten | Serverantworten werden durch einen festen Text ersetzt | `test_run_page_hides_server_errors_and_reports_empty_inbox` |
+| Demo schreibt erst nach Freigabe, nie über Bestehendes | Neuer Temp-Ordner pro Demo, Ausführen erst in `approve()` | `test_demo_page_writes_only_after_approval` |
+
 ### Einrichtungsassistent
 
 Derselbe Server mit denselben Schutzmaßnahmen ([ADR 0010](adr/0010-persoenliche-einstellungen.md)).

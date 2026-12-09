@@ -30,7 +30,9 @@ SECURITY_HEADERS = {
     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; "
     "frame-ancestors 'none'; base-uri 'none'",
     "X-Content-Type-Options": "nosniff",
-    "Referrer-Policy": "no-referrer",
+    # nicht "no-referrer": dann schicken Browser bei Formularen `Origin: null`, und die Origin-Prüfung
+    # lehnt jedes Formular ab. "same-origin" gibt die Adresse (mit Token) trotzdem nie an fremde Seiten.
+    "Referrer-Policy": "same-origin",
     "Cache-Control": "no-store",
 }
 

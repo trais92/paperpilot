@@ -22,6 +22,7 @@ Ziel (siehe [docs/roadmap.md](docs/roadmap.md)): Eine fest eingebaute KI erkennt
 - Roadmap 4 erledigt: KI liest Betrag, Belegdatum, Nummer, Frist aus Mail und PDF (`fields.py`, `pdftext.py`, Extra `[pdf]`), Scans gehen in den Eingang, Angaben in Übersicht, Bericht und Browser-Korrektur, [ADR 0011](docs/adr/0011-angaben-aus-mail-und-pdf.md). Angaben nie in die abgelegte Datei schreiben (Hash, Duplikat-Schutz).
 - Roadmap 5 erledigt: `data/testset.jsonl` (208 Mails, `tools/make_testset.py`, nie von Hand ändern), `eval --testset angaben --split --json --provider`. Regeln: 76,4 % dev, 39,1 % holdout; Groq: 99,3 % dev, 98,4 % holdout. Optimieren nur auf `dev`.
 - Roadmap 8 erledigt (ohne Doppelklick-Start, der kommt mit 9): `paperpilot setup` (`web/setup.py`), Wahlen in `settings.toml` über `settings.py`, [ADR 0010](docs/adr/0010-persoenliche-einstellungen.md).
+- Roadmap 9 begonnen (09.12.2026): `paperpilot start` (Startseite, `web/home.py`) und `PaperPilot.exe` aus `.github/workflows/windows-app.yml` (PyInstaller, `packaging/launcher.py`, unsigniert), [ADR 0013](docs/adr/0013-startseite-und-windows-programm.md). Die Exe ist nur in der CI auf Windows gebaut; Doppelklick auf einem echten Windows-Rechner beim ersten Test prüfen. Ziel später: eigenes Fenster um dieselben Seiten (statt Browser über `open_browser` in `serve()`).
 - Groq gegen die echte Schnittstelle geprüft (09.12.2026): 99,3 % Label auf dev, 98,4 % auf holdout, siehe [docs/evaluation.md](docs/evaluation.md#ergebnisse). Groq lehnt den Standard-User-Agent von Python mit 403 ab; `ai/http.py` sendet deshalb `paperpilot/<version>`.
 - **Nicht verifiziert:** Claude gegen die echte Schnittstelle (nur Attrappen in `tests/test_ai_models.py`). Beim ersten echten Lauf prüfen: Claude mit `client.beta.messages.create`, `betas=["server-side-fallback-2026-07-01"]`, `fallbacks="default"`. Notfalls `fallbacks`/`betas` in `ai/anthropic.py` entfernen. Nur Anbieter ohne Kreditkarte/Abrechnung werden voreingestellt (Kai, 27.11.2026); geprüfte Kandidaten in `docs/ai-providers.md`.
 - Paketname `paperpilot-ops` (PyPI-Name `paperpilot` ist vergeben), Importpaket `paperpilot_ops`, Befehl `paperpilot`. Repo: `trais92/paperpilot`.
@@ -65,7 +66,7 @@ Bei Regeländerungen (`default_rules.toml`) immer `paperpilot eval` vorher und n
 | `src/paperpilot_ops/ai/` | `AIClassifier`, `PrefilteredClassifier`, Adapter `OpenAICompatibleModel`/`AnthropicModel`/`FallbackModel`, `providers.py` | Antworten nie ungeprüft übernehmen; neuer Anbieter: Eintrag in `providers.py`, `AI_PROVIDERS` in `config.py`, Schlüssel in `KEYS` |
 | `src/paperpilot_ops/fields.py`, `pdftext.py` | Prüfung der Angaben (`Fields`), PDF-Text über optionales `pypdf` | Ungültiges bleibt leer, Meldungen ohne Wert; `None` (unbekannt) ≠ `""` (Scan) |
 | `src/paperpilot_ops/settings.py` | `settings.toml` laden/speichern, `apply_settings()` | Nie Zugangsdaten hier; Tests setzen `PAPERPILOT_CONFIG_DIR` (conftest) |
-| `src/paperpilot_ops/web/` | `page.py` (Vertrag `LocalPage`), `review.py` (`ReviewSession`), `setup.py` (`SetupSession`), `server.py` (`serve()`, 127.0.0.1, Token, CSP) | Kein JavaScript; jeder Mailwert durch `html.escape`; Ausführen nur in `approve()` |
+| `src/paperpilot_ops/web/` | `page.py` (Vertrag `LocalPage`), `home.py` (`HomeSession`, Startseite mit Unterseiten), `review.py` (`ReviewSession`), `setup.py` (`SetupSession`), `server.py` (`serve()`, 127.0.0.1, Token, CSP) | Kein JavaScript; jeder Mailwert durch `html.escape`; Ausführen nur in `approve()` |
 | `src/paperpilot_ops/composition.py` | `make_classifier()`, einziger Ort, der Ports mit Adaptern verbindet | Neue Klassifizierer hier und in `CLASSIFIERS` eintragen |
 | `src/paperpilot_ops/config.py` | TOML laden, `Rules.folder_for()` | Unbekannte Gruppe ist ein Fehler beim Laden |
 | `src/paperpilot_ops/default_rules.toml` | Standardregeln | Paketdaten, in `pyproject.toml` gelistet |
@@ -74,6 +75,7 @@ Bei Regeländerungen (`default_rules.toml`) immer `paperpilot eval` vorher und n
 | `src/paperpilot_ops/drive/` | `oauth.py` (PKCE, Rückruf 127.0.0.1), `api.py` (`DriveApi`), `store.py` (`DriveStore`) | Nur Scope `drive.file`; nie eine Lösch-Methode einbauen; Tests gegen `tests/fake_drive.py` |
 | `src/paperpilot_ops/naming.py` | Dateinamen, Firmenname | Ändert sich die Konvention, ändern sich Hashes nicht (Hash über Inhalt) |
 | `src/paperpilot_ops/evaluate.py` | Metriken (Labels, Angaben, Verwechslungen), Splits, JSON | |
+| `packaging/launcher.py`, `.github/workflows/windows-app.yml` | Einstieg und Bau der Windows-Exe | Ohne Argumente `start`; Paketdaten über `--collect-data` |
 | `tools/make_testset.py` | Erzeugt `data/testset.jsonl` deterministisch | Nach Änderung neu erzeugen; Test prüft Übereinstimmung |
 | `src/paperpilot_ops/data/` | `demo_inbox.json`, `eval_set.jsonl` | Nur erfundene Daten |
 
@@ -82,7 +84,7 @@ Bei Regeländerungen (`default_rules.toml`) immer `paperpilot eval` vorher und n
 Vollständig mit Fertig-Kriterien in [docs/roadmap.md](docs/roadmap.md). Als Nächstes:
 
 1. **Angaben schärfen:** Die KI meldet zu oft eine Nummer (Holdout-Precision 0,57). Prompt bzw. Definition von „Nummer“ nur auf `dev` verbessern, holdout danach einmal messen.
-2. **Programm für Windows und macOS** (Roadmap 9), das beim ersten Start `paperpilot setup` öffnet.
+2. **Programm fertigstellen** (Roadmap 9): Exe auf echtem Windows testen, Signatur, Release per Tag, macOS, später eigenes Fenster.
 
 ## Bekannte Schwächen
 

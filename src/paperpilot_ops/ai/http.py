@@ -11,6 +11,12 @@ import urllib.request
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
+from .. import __version__
+
+# Ohne eigene Kennung sendet urllib „Python-urllib/3.x“. Die Schutzschicht vor Groq (Cloudflare)
+# lehnt das mit HTTP 403 („error code: 1010“) ab, obwohl der Schlüssel gültig ist.
+USER_AGENT = f"paperpilot/{__version__}"
+
 
 @dataclass(frozen=True)
 class HttpRequest:
@@ -40,7 +46,10 @@ class TransportError(OSError):
 
 def urllib_transport(request: HttpRequest) -> HttpResponse:
     """Führt die Anfrage mit der Standardbibliothek aus. HTTP-Fehler werden als Antwort zurückgegeben."""
-    req = urllib.request.Request(request.url, data=request.body, method=request.method, headers=dict(request.headers))
+    headers = dict(request.headers)
+    if not any(name.lower() == "user-agent" for name in headers):
+        headers["User-Agent"] = USER_AGENT
+    req = urllib.request.Request(request.url, data=request.body, method=request.method, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=request.timeout) as resp:  # noqa: S310 (nur https-URLs aus providers.py)
             return HttpResponse(resp.status, resp.read(), {k.lower(): v for k, v in resp.headers.items()})

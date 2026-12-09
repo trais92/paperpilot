@@ -108,8 +108,11 @@ Verglichen wird exakt nach Normalisierung (`49,90 €` = `49.90 EUR`, Daten als 
 |---|---|---|---|---|---|---|---|
 | Regeln | dev | 144 | 76,4 % | 83,3 % | 0,782 | 21,5 % | liest keine aus |
 | Regeln | holdout | 64 | 39,1 % | 46,9 % | 0,300 | 60,9 % | liest keine aus |
-| KI (Groq) | dev / holdout | | noch nicht gemessen | | | | |
+| KI (Groq) | dev | 144 | 99,3 % | 100 % | 0,992 | 10,4 % | Precision 0,90 bis 1,00, Recall 1,00 |
+| KI (Groq) | holdout | 64 | 98,4 % | 100 % | 0,984 | 7,8 % | Nummer: Precision 0,57; sonst 1,00 |
 | KI (Claude) | dev / holdout | | noch nicht gemessen | | | | |
+
+Groq-Zeilen gemessen am 09.12.2026 mit `openai/gpt-oss-20b` (Reserve `openai/gpt-oss-120b`), Vorfilter Regeln, `pypdf` installiert. Alle `unklar`-Antworten waren erwartet (Scans und bewusst mehrdeutige Mails); falsch abgelegt wurde je Split eine Mail (dev: Rechnung eines Energieversorgers unter `privat/wohnen`, holdout: Entgeltänderung der Bank unter `privat/vertraege`). Schwachstelle sind die Angaben: Die KI meldet öfter eine Nummer (Kunden-, Vertrags- oder Aktenzeichen), wo das Testset keine erwartet, im Holdout 42 statt 24, und im Dev-Set einige Fristen zu viel. Laufzeit: 8,3 min für dev, 3,9 min für holdout, im Mittel gut 3 Sekunden pro Mail. Auf dem Standard-Testset (52 Mails) erreicht Groq 98,1 % Label, 100 % Gruppe und 5,8 % `unklar` (Regeln: 90,4 %, 94,2 %, 11,5 %).
 
 Die Lücke zwischen dev und holdout zeigt die Schwäche der Stichwörter: Bei neuen Formulierungen findet der Regel-Klassifizierer die Kategorie meist nicht und gibt ab (`unklar`), statt falsch abzulegen. Genau dafür ist die KI fest eingebaut ([ADR 0003](adr/0003-ki-fest-eingebaut.md)); die Regeln bleiben Vorfilter für Werbung, wo sie auch im Holdout fehlerfrei sind.
 
@@ -120,7 +123,7 @@ paperpilot login --ai groq
 paperpilot eval --classifier ai --provider groq --testset angaben --split holdout --json > groq-holdout.json
 ```
 
-Bei 208 Mails und mindestens 2 Sekunden Abstand dauert ein Lauf gut sieben Minuten und bleibt im Gratis-Kontingent von Groq (1000 Anfragen am Tag).
+Bei 208 Mails und mindestens 2 Sekunden Abstand dauern beide Splits zusammen gut zwölf Minuten und bleibt im Gratis-Kontingent von Groq (1000 Anfragen am Tag).
 
 ## Regeln und KI vergleichen
 

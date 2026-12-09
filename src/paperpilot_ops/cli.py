@@ -293,7 +293,8 @@ START_TILES = (
         "demo",
         "Demo ansehen",
         "Erfundene Beispielmails, offline nach Stichwörtern sortiert. Kategorien und Angaben "
-        "korrigieren, freigeben und das Ergebnis in einem neuen Demo-Ordner ansehen. Ohne Postfach, ohne Schlüssel.",
+        "korrigieren, freigeben und das Ergebnis in einem neuen Demo-Ordner ansehen. Ohne Postfach, ohne Schlüssel. "
+        "Betrag, Datum und Nummer liest erst die KI aus, in der Demo bleiben diese Felder deshalb leer.",
         "Demo starten",
         primary=True,
     ),

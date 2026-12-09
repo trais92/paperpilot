@@ -153,11 +153,13 @@ Ziel: <strong>{_e(self.store.location)}</strong></p>
         if p.action not in ("file", "review"):
             return ""
         values = p.classification.fields
-        hints = {"amount": "49.90 EUR", "document_date": "JJJJ-MM-TT", "reference": "R-123", "due_date": "JJJJ-MM-TT"}
+        # Formathinweis in der Beschriftung, nicht als Platzhalter: ein grauer Platzhalter wie „49.90 EUR“
+        # sieht in jedem leeren Feld wie ein erkannter Wert aus.
+        hints = {"amount": "z. B. 49.90 EUR", "document_date": "JJJJ-MM-TT", "reference": "", "due_date": "JJJJ-MM-TT"}
         return "".join(
-            f'<label class="field"><small>{_e(FIELD_LABELS[name])}</small>'
-            f'<input type="text" name="f-{n}-{name}" value="{_e(getattr(values, name))}" '
-            f'placeholder="{_e(hints[name])}"></label>'
+            f'<label class="field"><small>{_e(FIELD_LABELS[name])}'
+            f"{f' ({_e(hints[name])})' if hints[name] else ''}</small>"
+            f'<input type="text" name="f-{n}-{name}" value="{_e(getattr(values, name))}"></label>'
             for name in FIELD_NAMES
         )
 

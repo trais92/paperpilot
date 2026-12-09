@@ -322,3 +322,31 @@ def test_reserve_models_setting_is_loaded(tmp_path):
     path = tmp_path / "rules.toml"
     path.write_text("[ai]\nreserve_models = false\n", "utf-8")
     assert load_rules(path).ai.reserve_models is False
+
+
+def test_urllib_transport_sends_own_user_agent(monkeypatch):
+    # Groq (Cloudflare) sperrt den Standard-User-Agent „Python-urllib“ mit HTTP 403.
+    seen = {}
+
+    class FakeResponse:
+        status = 200
+        headers = {}
+
+        def read(self):
+            return b"{}"
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    def fake_urlopen(req, timeout):
+        seen["ua"] = req.get_header("User-agent")
+        return FakeResponse()
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    urllib_transport(HttpRequest("POST", "https://api.example/v1", {}, b"{}"))
+    assert seen["ua"].startswith("paperpilot/")
+    urllib_transport(HttpRequest("POST", "https://api.example/v1", {"User-Agent": "eigen/1"}, b"{}"))
+    assert seen["ua"] == "eigen/1"

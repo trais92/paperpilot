@@ -2,6 +2,11 @@
 
 ## Unveröffentlicht
 
+### Groq gegen die echte Schnittstelle gemessen
+
+- HTTP-Aufrufe senden den User-Agent `paperpilot/<version>`. Ohne ihn lehnte Groq (Cloudflare) jede Anfrage mit 403 ab, obwohl der Schlüssel gültig war.
+- Erste echte Messung mit Groq: 99,3 % Label auf dev (144 Mails), 98,4 % auf holdout (64), 98,1 % auf dem Standard-Testset; Zahlen in `docs/evaluation.md`.
+
 ### Zweites Groq-Modell als Reserve
 
 - Ist das Tageskontingent von `openai/gpt-oss-20b` erschöpft, fragt PaperPilot mit demselben Schlüssel `openai/gpt-oss-120b` (`groq-reserve`), erst danach Anbieter aus `fallback`. Abschaltbar mit `[ai] reserve_models = false`. ADR 0012.

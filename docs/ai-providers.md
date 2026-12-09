@@ -65,4 +65,6 @@ Anbieter ändern Tarife und Modellnamen; Modelle lassen sich deshalb in `[ai.mod
 - OpenRouter, Kontingente der `:free`-Modelle: https://openrouter.ai/docs/api/reference/limits
 - OpenRouter, Datenschutz: https://openrouter.ai/docs/faq
 
-**Noch nicht gegen die echten Schnittstellen gemessen.** Alle Tests laufen mit Attrappen. Beim ersten echten Lauf prüfen: Groq akzeptiert `response_format: json_object` mit `openai/gpt-oss-20b`; Claude akzeptiert `fallbacks="default"` mit der Beta `server-side-fallback-2026-07-01` in der installierten SDK-Version.
+**Groq gegen die echte Schnittstelle geprüft (09.12.2026):** `response_format: json_object` funktioniert mit `openai/gpt-oss-20b` und `openai/gpt-oss-120b`, Antwortzeit unter einer halben Sekunde. Groq steht hinter Cloudflare, das Anfragen mit dem Standard-User-Agent von Python (`Python-urllib/3.x`) mit HTTP 403 ablehnt (`error code: 1010`), auch bei gültigem Schlüssel; PaperPilot sendet deshalb `paperpilot/<version>`. Messwerte: [evaluation.md](evaluation.md#ergebnisse).
+
+**Claude noch nicht gegen die echte Schnittstelle geprüft.** Beim ersten echten Lauf prüfen, ob `fallbacks="default"` mit der Beta `server-side-fallback-2026-07-01` in der installierten SDK-Version akzeptiert wird.

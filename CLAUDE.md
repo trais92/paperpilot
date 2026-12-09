@@ -20,9 +20,10 @@ Ziel (siehe [docs/roadmap.md](docs/roadmap.md)): Eine fest eingebaute KI erkennt
 - Roadmap 7 erledigt: Google Drive als Ablageziel (`drive/`, `DriveStore`, `paperpilot login --google`, `[storage]`), [ADR 0008](docs/adr/0008-google-drive-adapter.md). Nicht gegen echtes Drive getestet; braucht einen OAuth-Client (Desktop-App), siehe `docs/google-drive.md`.
 - Roadmap 6 erledigt (Kategorien): `paperpilot run --browser` zeigt den Plan als lokale Seite (`web/`), Korrektur pro Mail, „Freigeben“ führt mit `FixedClassifier` genau das Gezeigte aus, [ADR 0009](docs/adr/0009-bericht-mit-freigabe-im-browser.md).
 - Roadmap 4 erledigt: KI liest Betrag, Belegdatum, Nummer, Frist aus Mail und PDF (`fields.py`, `pdftext.py`, Extra `[pdf]`), Scans gehen in den Eingang, Angaben in Übersicht, Bericht und Browser-Korrektur, [ADR 0011](docs/adr/0011-angaben-aus-mail-und-pdf.md). Angaben nie in die abgelegte Datei schreiben (Hash, Duplikat-Schutz).
-- Roadmap 5 erledigt bis auf KI-Zahlen: `data/testset.jsonl` (208 Mails, `tools/make_testset.py`, nie von Hand ändern), `eval --testset angaben --split --json --provider`. Regeln: 76,4 % dev, 39,1 % holdout. Optimieren nur auf `dev`.
+- Roadmap 5 erledigt: `data/testset.jsonl` (208 Mails, `tools/make_testset.py`, nie von Hand ändern), `eval --testset angaben --split --json --provider`. Regeln: 76,4 % dev, 39,1 % holdout; Groq: 99,3 % dev, 98,4 % holdout. Optimieren nur auf `dev`.
 - Roadmap 8 erledigt (ohne Doppelklick-Start, der kommt mit 9): `paperpilot setup` (`web/setup.py`), Wahlen in `settings.toml` über `settings.py`, [ADR 0010](docs/adr/0010-persoenliche-einstellungen.md).
-- **Nicht verifiziert:** alle KI-Adapter gegen die echten Schnittstellen (nur Attrappen in `tests/test_ai_models.py`). Beim ersten echten Lauf prüfen: Groq mit `response_format: json_object` und `openai/gpt-oss-20b`; Claude mit `client.beta.messages.create`, `betas=["server-side-fallback-2026-07-01"]`, `fallbacks="default"`. Notfalls `fallbacks`/`betas` in `ai/anthropic.py` entfernen. Nur Anbieter ohne Kreditkarte/Abrechnung werden voreingestellt (Kai, 27.11.2026); geprüfte Kandidaten in `docs/ai-providers.md`.
+- Groq gegen die echte Schnittstelle geprüft (09.12.2026): 99,3 % Label auf dev, 98,4 % auf holdout, siehe [docs/evaluation.md](docs/evaluation.md#ergebnisse). Groq lehnt den Standard-User-Agent von Python mit 403 ab; `ai/http.py` sendet deshalb `paperpilot/<version>`.
+- **Nicht verifiziert:** Claude gegen die echte Schnittstelle (nur Attrappen in `tests/test_ai_models.py`). Beim ersten echten Lauf prüfen: Claude mit `client.beta.messages.create`, `betas=["server-side-fallback-2026-07-01"]`, `fallbacks="default"`. Notfalls `fallbacks`/`betas` in `ai/anthropic.py` entfernen. Nur Anbieter ohne Kreditkarte/Abrechnung werden voreingestellt (Kai, 27.11.2026); geprüfte Kandidaten in `docs/ai-providers.md`.
 - Paketname `paperpilot-ops` (PyPI-Name `paperpilot` ist vergeben), Importpaket `paperpilot_ops`, Befehl `paperpilot`. Repo: `trais92/paperpilot`.
 
 ## Nicht verhandelbare Regeln
@@ -80,7 +81,7 @@ Bei Regeländerungen (`default_rules.toml`) immer `paperpilot eval` vorher und n
 
 Vollständig mit Fertig-Kriterien in [docs/roadmap.md](docs/roadmap.md). Als Nächstes:
 
-1. **KI messen** (Rest von Roadmap 5): mit echtem Groq-Schlüssel `eval --classifier ai --provider groq --testset angaben` auf dev, dann einmal auf holdout; dabei die KI-Adapter erstmals gegen die echten Schnittstellen prüfen und die Zahlen in `docs/evaluation.md` eintragen.
+1. **Angaben schärfen:** Die KI meldet zu oft eine Nummer (Holdout-Precision 0,57). Prompt bzw. Definition von „Nummer“ nur auf `dev` verbessern, holdout danach einmal messen.
 2. **Programm für Windows und macOS** (Roadmap 9), das beim ersten Start `paperpilot setup` öffnet.
 
 ## Bekannte Schwächen
